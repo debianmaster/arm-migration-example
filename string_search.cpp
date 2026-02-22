@@ -5,6 +5,9 @@
 #ifdef __x86_64__
 #include <immintrin.h>
 #define USE_X86_SIMD 1
+#elif defined(__aarch64__)
+#include <arm_neon.h>
+#define USE_ARM_SIMD 1
 #else
 #define USE_X86_SIMD 0
 #endif
@@ -41,6 +44,46 @@ int simd_string_search(const std::string& text, const std::string& pattern) {
                     }
                 }
                 if (match) count++;
+            }
+        }
+    }
+#elif USE_ARM_SIMD
+    // ARM64 optimized path using NEON
+    uint8x16_t first_char_vec = vdupq_n_u8(first_char);
+
+    for (; i + 16 <= text_len - pattern_len + 1; i += 16) {
+        uint8x16_t text_chunk = vld1q_u8(reinterpret_cast<const uint8_t*>(text.data() + i));
+        uint8x16_t cmp = vceqq_u8(text_chunk, first_char_vec);
+        
+        uint64_t low = vgetq_lane_u64(vreinterpretq_u64_u8(cmp), 0);
+        uint64_t high = vgetq_lane_u64(vreinterpretq_u64_u8(cmp), 1);
+
+        if (low || high) {
+            // Check low 8 bytes
+            for (int bit = 0; bit < 8 && i + bit <= text_len - pattern_len; bit++) {
+                if ((low >> (bit * 8)) & 0xFF) {
+                    bool match = true;
+                    for (size_t j = 1; j < pattern_len; j++) {
+                        if (text[i + bit + j] != pattern[j]) {
+                            match = false;
+                            break;
+                        }
+                    }
+                    if (match) count++;
+                }
+            }
+            // Check high 8 bytes
+            for (int bit = 0; bit < 8 && i + 8 + bit <= text_len - pattern_len; bit++) {
+                if ((high >> (bit * 8)) & 0xFF) {
+                    bool match = true;
+                    for (size_t j = 1; j < pattern_len; j++) {
+                        if (text[i + 8 + bit + j] != pattern[j]) {
+                            match = false;
+                            break;
+                        }
+                    }
+                    if (match) count++;
+                }
             }
         }
     }

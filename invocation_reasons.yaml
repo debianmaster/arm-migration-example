@@ -1,0 +1,25 @@
+---
+id: 3f34ae77-23b9-4f81-9f96-0c359c1583ee
+timestamp: '2026-02-22T23:39:21.476507+00:00'
+tool: migrate_ease_scan
+args:
+  scanner: cpp
+  arch: armv8-a
+  git_repo: null
+  output_format: json
+  extra_args: null
+reason: Scanning the codebase for x86-specific intrinsics and ARM compatibility issues.
+---
+id: ae1dd369-aa7c-42ee-9e1d-efe95d32e6ac
+timestamp: '2026-02-22T23:39:43.169736+00:00'
+tool: check_image
+args:
+  image: ubuntu:22.04
+reason: Checking if the base image supports ARM64.
+---
+id: 2c431151-7b58-4682-8305-8710c70dd781
+timestamp: '2026-02-22T23:40:53.697301+00:00'
+tool: knowledge_base_search
+args:
+  query: ARM NEON equivalent of _mm_movemask_epi8
+reason: Finding a reliable NEON equivalent for _mm_movemask_epi8.
