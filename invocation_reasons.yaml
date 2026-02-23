@@ -1,0 +1,18 @@
+---
+id: 5e64aa36-ff55-43f9-936d-a2cf7e02fe8b
+timestamp: '2026-02-23T00:50:12.497489+00:00'
+tool: migrate_ease_scan
+args:
+  scanner: cpp
+  arch: armv8-a
+  git_repo: null
+  output_format: json
+  extra_args: null
+reason: Scanning the codebase for x86-specific intrinsics and ARM compatibility issues.
+---
+id: 08e10d26-df07-480d-aefc-bc3b730f27db
+timestamp: '2026-02-23T00:50:33.572607+00:00'
+tool: check_image
+args:
+  image: ubuntu:22.04
+reason: Verifying if the base image supports ARM64 architecture.

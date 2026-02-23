@@ -7,8 +7,9 @@
 #ifdef __x86_64__
 #include <immintrin.h>
 #define USE_X86_SIMD 1
-#else
-#define USE_X86_SIMD 0
+#elif defined(__aarch64__)
+#include <arm_neon.h>
+#define USE_ARM_NEON 1
 #endif
 
 unsigned long long compute_hash(const char* data, size_t len) {
@@ -27,6 +28,35 @@ unsigned long long compute_hash(const char* data, size_t len) {
                 byte = byte & 0xFF;
             } else {
                 byte = (byte >> 8) & 0xFF;
+            }
+            hash = ((hash << 5) + hash) + byte;
+        }
+    }
+#elif USE_ARM_NEON
+    // ARM64 optimized path using NEON
+    for (; i + 16 <= len; i += 16) {
+        uint8x16_t chunk = vld1q_u8(reinterpret_cast<const uint8_t*>(data + i));
+
+        // Extract bytes and update hash
+        for (int j = 0; j < 16; j++) {
+            unsigned char byte;
+            switch(j) {
+                case 0: byte = vgetq_lane_u8(chunk, 0); break;
+                case 1: byte = vgetq_lane_u8(chunk, 1); break;
+                case 2: byte = vgetq_lane_u8(chunk, 2); break;
+                case 3: byte = vgetq_lane_u8(chunk, 3); break;
+                case 4: byte = vgetq_lane_u8(chunk, 4); break;
+                case 5: byte = vgetq_lane_u8(chunk, 5); break;
+                case 6: byte = vgetq_lane_u8(chunk, 6); break;
+                case 7: byte = vgetq_lane_u8(chunk, 7); break;
+                case 8: byte = vgetq_lane_u8(chunk, 8); break;
+                case 9: byte = vgetq_lane_u8(chunk, 9); break;
+                case 10: byte = vgetq_lane_u8(chunk, 10); break;
+                case 11: byte = vgetq_lane_u8(chunk, 11); break;
+                case 12: byte = vgetq_lane_u8(chunk, 12); break;
+                case 13: byte = vgetq_lane_u8(chunk, 13); break;
+                case 14: byte = vgetq_lane_u8(chunk, 14); break;
+                case 15: byte = vgetq_lane_u8(chunk, 15); break;
             }
             hash = ((hash << 5) + hash) + byte;
         }
