@@ -17,6 +17,7 @@ COPY *.cpp ./
 
 # Build the application with optimizations
 # SSE2 intrinsics are used in the code for x86-64 platforms
+# NEON intrinsics are used for ARM64 platforms
 RUN g++ -O2 -o benchmark \
     main.cpp \
     matrix_operations.cpp \

@@ -7,6 +7,9 @@
 #ifdef __x86_64__
 #include <immintrin.h>
 #define USE_X86_SIMD 1
+#elif defined(__aarch64__)
+#include <arm_neon.h>
+#define USE_NEON_SIMD 1
 #else
 #define USE_X86_SIMD 0
 #endif
@@ -29,6 +32,17 @@ unsigned long long compute_hash(const char* data, size_t len) {
                 byte = (byte >> 8) & 0xFF;
             }
             hash = ((hash << 5) + hash) + byte;
+        }
+    }
+#elif defined(USE_NEON_SIMD)
+    // ARM64 optimized path using NEON
+    for (; i + 16 <= len; i += 16) {
+        uint8x16_t chunk = vld1q_u8(reinterpret_cast<const uint8_t*>(data + i));
+        uint8_t bytes[16];
+        vst1q_u8(bytes, chunk);
+
+        for (int j = 0; j < 16; j++) {
+            hash = ((hash << 5) + hash) + bytes[j];
         }
     }
 #endif
