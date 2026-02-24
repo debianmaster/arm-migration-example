@@ -1,0 +1,11 @@
+---
+id: 0955ccad-8471-425c-a7bd-5c7b98d8ce68
+timestamp: '2026-02-24T15:14:11.982285+00:00'
+tool: migrate_ease_scan
+args:
+  scanner: cpp
+  arch: armv8-a
+  git_repo: null
+  output_format: json
+  extra_args: null
+reason: Scanning the codebase for x86-specific intrinsics and ARM compatibility issues.

@@ -2,9 +2,12 @@
 #include <iostream>
 #include <chrono>
 
-#ifdef __x86_64__
+#if defined(__x86_64__)
 #include <immintrin.h>
 #define USE_X86_SIMD 1
+#elif defined(__aarch64__)
+#include <arm_neon.h>
+#define USE_ARM_NEON 1
 #else
 #define USE_X86_SIMD 0
 #endif
@@ -36,6 +39,30 @@ int simd_string_search(const std::string& text, const std::string& pattern) {
                 bool match = true;
                 for (size_t j = 1; j < pattern_len; j++) {
                     if (text[i + bit + j] != pattern[j]) {
+                        match = false;
+                        break;
+                    }
+                }
+                if (match) count++;
+            }
+        }
+    }
+#elif USE_ARM_NEON
+    // ARM64 optimized path using NEON
+    uint8x16_t first_char_vec = vdupq_n_u8(first_char);
+
+    for (; i + 16 <= text_len - pattern_len + 1; i += 16) {
+        uint8x16_t text_chunk = vld1q_u8(reinterpret_cast<const uint8_t*>(text.data() + i));
+        uint8x16_t cmp = vceqq_u8(text_chunk, first_char_vec);
+
+        // Check each potential match by looking at each lane
+        uint8_t temp[16];
+        vst1q_u8(temp, cmp);
+        for (int lane = 0; lane < 16 && i + lane <= text_len - pattern_len; lane++) {
+            if (temp[lane]) {
+                bool match = true;
+                for (size_t j = 1; j < pattern_len; j++) {
+                    if (text[i + lane + j] != pattern[j]) {
                         match = false;
                         break;
                     }
@@ -83,3 +110,4 @@ void benchmark_string_ops() {
     std::cout << "Occurrences found: " << count << std::endl;
     std::cout << "Time: " << duration.count() << " ms" << std::endl;
 }
+
