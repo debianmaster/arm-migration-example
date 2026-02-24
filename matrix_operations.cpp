@@ -4,9 +4,12 @@
 #include <chrono>
 #include <stdexcept>
 
-#ifdef __x86_64__
+#if defined(__x86_64__)
 #include <immintrin.h>
 #define USE_X86_SIMD 1
+#elif defined(__aarch64__)
+#include <arm_neon.h>
+#define USE_ARM_NEON 1
 #else
 #define USE_X86_SIMD 0
 #endif
@@ -61,6 +64,31 @@ Matrix Matrix::multiply(const Matrix& other) const {
             result.data[i][j] = sum;
         }
     }
+#elif USE_ARM_NEON
+    // ARM64 optimized path using NEON
+    for (size_t i = 0; i < rows; i++) {
+        for (size_t j = 0; j < other.cols; j++) {
+            float64x2_t sum_vec = vdupq_n_f64(0.0);
+            size_t k = 0;
+
+            // Process 2 elements at a time with NEON
+            for (; k + 1 < cols; k += 2) {
+                float64x2_t a_vec = vld1q_f64(&data[i][k]);
+                float64x2_t b_vec = {other.data[k][j], other.data[k+1][j]};
+                sum_vec = vaddq_f64(sum_vec, vmulq_f64(a_vec, b_vec));
+            }
+
+            // Horizontal add
+            double sum = vgetq_lane_f64(sum_vec, 0) + vgetq_lane_f64(sum_vec, 1);
+
+            // Handle remaining element
+            if (k < cols) {
+                sum += data[i][k] * other.data[k][j];
+            }
+
+            result.data[i][j] = sum;
+        }
+    }
 #else
     // Fallback scalar implementation
     for (size_t i = 0; i < rows; i++) {
@@ -81,6 +109,33 @@ double Matrix::sum() const {
     double total = 0.0;
     for (size_t i = 0; i < rows; i++) {
         for (size_t j = 0; j < cols; j++) {
+            total += data[i][j];
+        }
+    }
+    return total;
+}
+
+void benchmark_matrix_ops() {
+    std::cout << "\n=== Matrix Multiplication Benchmark ===" << std::endl;
+
+    const size_t size = 200;
+    Matrix a(size, size);
+    Matrix b(size, size);
+
+    a.randomize();
+    b.randomize();
+
+    auto start = std::chrono::high_resolution_clock::now();
+    Matrix c = a.multiply(b);
+    auto end = std::chrono::high_resolution_clock::now();
+
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+
+    std::cout << "Matrix size: " << size << "x" << size << std::endl;
+    std::cout << "Time: " << duration.count() << " ms" << std::endl;
+    std::cout << "Result sum: " << c.sum() << std::endl;
+}
+  for (size_t j = 0; j < cols; j++) {
             total += data[i][j];
         }
     }
